@@ -499,8 +499,8 @@ function tour(first,k=0){
 async function reel(i,seek){
   const r=reels[i],x=st(r.id);
   $('#back').hidden=false;$('#back').onclick=home;$('#ttl').textContent=`Ролик ${i+1} / ${reels.length}`;
-  const words=await fetch('words/'+r.id+'.json').then(r=>r.json());
-  $('#app').innerHTML=`<div class="rv"><div class="vbox"><video id="v" src="video/${r.id}.mp4" playsinline controls preload="metadata" poster="img/${r.id}.jpg"></video>
+  const words=await fetch('words/'+r.id+'.json?v='+(r.v||1)).then(r=>r.json());
+  $('#app').innerHTML=`<div class="rv"><div class="vbox"><video id="v" src="video/${r.id}.mp4?v=${r.v||1}" playsinline controls preload="metadata" poster="img/${r.id}.jpg"></video>
    <div class="pbar"><button id="b3">⏪ 3 с</button><button class="sp on" data-s="1">1×</button><button class="sp" data-s="1.5">1,5×</button><button class="sp" data-s="2">2×</button><button id="f3">3 с ⏩</button></div></div>
    <div><div class="panel"><h3>Заметила что-то? Жми и говори</h3><div class="marks"><button class="mk" data-k="fix"><b>🎤</b>Правка голосом</button><button class="mk" data-k="idea"><b>✨</b>Идея вставки</button></div>
     <div class="tip"><a href="#" id="tourb" style="color:#1c7ed6;font-weight:700">Показать, как всё работает</a></div></div>
