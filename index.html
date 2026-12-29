@@ -325,9 +325,14 @@ html,body{overflow-x:hidden}
 .insv .bt .btn,.insv .bt a.btn{flex:1 1 140px;text-align:center;text-decoration:none}
 .insv .x{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 10px);width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:22px;z-index:2}
 .insv .tp{color:#cfd8ff;font-size:13px;margin:8px 0 0;text-align:center}
+.bugv{position:fixed;inset:0;z-index:500;background:rgba(8,10,24,.78);display:flex;align-items:flex-end;justify-content:center}
+.bugc{background:#fff;color:#1b2550;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 16px)}
+.bugc h3{margin:0 0 4px;font-size:20px}.bugc p{margin:0 0 10px;color:#5a678f;font-size:14px}
+.bugc textarea{width:100%;min-height:120px;border:2px solid #d5dcf2;border-radius:14px;padding:10px;font:inherit;font-size:16px;color:#1b2550}
+.bugc .row{display:flex;gap:10px;margin-top:10px}.bugc .row button{flex:1}
 </style></head><body>
 <div class="top"><button class="back" id="back" hidden>←</button><h1 id="ttl">Проверка рилсов</h1>
-<button class="btn ghost" id="jbtn" style="padding:8px 12px;font-size:14px;box-shadow:none">Журнал</button><button class="btn ghost" id="rules" style="padding:8px 12px;font-size:14px;box-shadow:none">Правила</button>
+<button class="btn ghost" id="bugbtn" style="padding:7px 9px;font-size:13px;white-space:nowrap;flex:none;box-shadow:none;color:#d9433b;border-color:#d9433b">⚠ Ошибка</button><button class="btn ghost" id="jbtn" style="padding:8px 12px;font-size:14px;box-shadow:none">Журнал</button><button class="btn ghost" id="rules" style="padding:8px 12px;font-size:14px;box-shadow:none">Правила</button>
 <div class="stars" style="color:#5dd6ff"><span id="xpc">0 XP</span></div><div class="stars" id="stars"><span class="st">⭐</span><span id="sc">0/15</span></div></div>
 <div class="bar"><i id="bar"></i></div>
 <div class="wrap" id="app"></div>
@@ -343,6 +348,16 @@ const st=id=>S.r[id]||(S.r[id]={marks:[],sent:false,ok:false});
 const sentCount=()=>reels.filter(r=>st(r.id).sent).length;
 function askName(cb){const d=document.createElement('div');d.className='brief';d.innerHTML=`<div class="bcard who"><div class="em"><img src="img/pred.png" alt="" style="width:92px;height:92px;border-radius:50%;object-fit:cover;object-position:50% 30%;border:4px solid #ffe14a;box-shadow:0 6px 18px rgba(0,0,0,.35)"></div><h2>Как тебя зовут?</h2><p>Чтобы Председатель мог обращаться по имени, а правки были подписаны.</p><input id="nm" placeholder="Твоё имя" autocomplete="given-name"><div class="brow"><button class="btn" id="nmok" style="width:100%">Поехали</button></div></div>`;document.body.appendChild(d);const go=()=>{const v=$('#nm').value.trim();if(!v){$('#nm').focus();return}S.who=v;save();d.remove();cb&&cb()};$('#nmok').onclick=go;$('#nm').onkeydown=e=>{if(e.key=='Enter')go()};setTimeout(()=>$('#nm').focus(),100)}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+
+function bugForm(){if(document.querySelector('.bugv'))return;const d=document.createElement('div');d.className='bugv';
+ d.innerHTML='<div class="bugc"><h3>⚠ Что-то сломалось?</h3><p>Напиши, что произошло: что нажимала и что увидела. Можно надиктовать с клавиатуры телефона (микрофон). Мы увидим сразу и починим.</p><textarea id="bugtxt" placeholder="Например: не открывается ролик 8 / пропали мои правки / не нажимается кнопка"></textarea><div class="row"><button class="btn ghost" id="bugx">Отмена</button><button class="btn" id="bugok">Отправить</button></div></div>';
+ document.body.appendChild(d);d.onclick=e=>{if(e.target===d)d.remove()};$('#bugx').onclick=()=>d.remove();$('#bugtxt').focus();
+ $('#bugok').onclick=async()=>{const t=$('#bugtxt').value.trim();if(!t){toast('Напиши, что случилось');return}
+  const b=$('#bugok');b.disabled=true;let ok=false;
+  const ctx={экран:(document.getElementById('ttl')||{}).textContent||'',устройство:navigator.userAgent.slice(0,160),время:new Date().toISOString(),размер:innerWidth+'x'+innerHeight};
+  try{const r=await fetchSub('api/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reel:'9998',title:'ОШИБКА',who:S.who||'',ok:false,marks:[{t:0,type:'bug',note:t,ctx}]})});ok=r.ok}catch(e){}
+  if(ok){d.remove();toast('Отправлено. Спасибо! Уже разбираемся')}else{b.disabled=false;toast('Не отправилось: нет сети? Попробуй ещё раз')}}}
+document.getElementById('bugbtn').onclick=bugForm;
 const AC=window.AudioContext||window.webkitAudioContext;let ac;
 function rustle(){try{ac=ac||new AC();const n=Math.floor(ac.sampleRate*.5),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){const t=i/n;l=l*.7+(Math.random()*2-1)*.3;d[i]=l*Math.pow(Math.sin(Math.PI*t),2.2)*(.6+.4*Math.sin(t*22))}const s=ac.createBufferSource();s.buffer=b;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=2600;f.Q.value=.3;const h=ac.createBiquadFilter();h.type='highpass';h.frequency.value=450;const g=ac.createGain();g.gain.value=.22;s.connect(h);h.connect(f);f.connect(g);g.connect(ac.destination);s.start()}catch(e){}}
 function snd(k){try{ac=ac||new AC();const seq={tap:[[480,.1]],mark:[[520,.08],[780,.1]],star:[[523,.1],[659,.1],[784,.1],[1047,.25]],lvl:[[523,.12],[659,.12],[784,.12],[1047,.12],[784,.1],[1047,.4]],ch:[[392,.1],[523,.1],[659,.1],[784,.3]]}[k];let t=ac.currentTime;seq.forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.11,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+d*1.25);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d*1.3);t+=d*.85});navigator.vibrate&&navigator.vibrate(k=='tap'?5:[15,25,15])}catch(e){}}
