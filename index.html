@@ -341,7 +341,10 @@ html,body{overflow-x:hidden}
 <script>
 const $=s=>document.querySelector(s),TEST=/[?&]test/.test(location.search),LS=TEST?'mission15test':'mission15',fetchSub=(u,o)=>{if(TEST)return Promise.resolve({ok:true});const C=window.SUPA;if(C&&C.url&&u==='api/submit'){const b=JSON.parse(o.body);return fetch(C.url+'/rest/v1/pravki',{method:'POST',headers:{'Content-Type':'application/json',apikey:C.key,Authorization:'Bearer '+C.key,Prefer:'return=minimal'},body:JSON.stringify({reel:b.reel,title:b.title||'',who:b.who||'',ok:!!b.ok,marks:b.marks||[]})})}return fetch(u,o)};
 let reels=[],INS={},S=JSON.parse(localStorage.getItem(LS)||'{"who":"","seen":false,"r":{}}');
-const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast('Память телефона заполнена, прикрепляй меньше картинок')}};
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){
+  for(const id in S.r){const x=S.r[id];if(x.sent&&x.net)x.marks.forEach(m=>{if(m.img)m.img=null})}
+  try{localStorage.setItem(LS,JSON.stringify(S))}catch(e2){toast('Память телефона заполнена, прикрепляй меньше картинок')}
+}};
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const TYPES={fix:['🎤','Правка'],idea:['✨','Идея вставки'],rep:['🔁','Повтор'],pic:['🖼','Картинка не подходит'],other:['✏️','Другое']};
 const st=id=>S.r[id]||(S.r[id]={marks:[],sent:false,ok:false});
@@ -616,10 +619,11 @@ async function submit(i,btn){
   fly(btn);
   let okSent=false;
   try{const res=await fetchSub('api/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reel:r.id,title:r.title,who:S.who,ok:x.ok,marks:x.marks})});okSent=res.ok}catch(e){}
-  x.sent=true;x.net=okSent;save();
+  const imgCount=x.marks.filter(m=>m.img).length;
+  x.sent=true;x.net=okSent;if(okSent)x.marks.forEach(m=>{if(m.img)m.img=null});save();
   snd('star');
   setTimeout(()=>{stats();const sc=$('#stars');sc.classList.add('bump');setTimeout(()=>sc.classList.remove('bump'),400);
-    const n=sentCount(),gain=50+x.marks.length*10+x.marks.filter(m=>m.img).length*5+(n%5==0?100:0),before=rank(xp()-gain),after=rank();
+    const n=sentCount(),gain=50+x.marks.length*10+imgCount*5+(n%5==0?100:0),before=rank(xp()-gain),after=rank();
     levelDone(i,n,gain,okSent,after.i>before.i?after:null,n%5==0)},900);
 }
 function levelDone(i,n,gain,okSent,up,chest){
